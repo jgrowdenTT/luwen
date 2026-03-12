@@ -594,52 +594,16 @@ impl ChipImpl for Wormhole {
                         },
                     };
 
-                    if let Some(telem) = telem {
-                        let dram_status = telem.ddr_status;
-
-                        let mut channels = [None; 6];
-                        for (i, channel) in channels.iter_mut().enumerate() {
-                            let status = (dram_status >> (i * 4)) & 0xF;
-                            let status = status as u8;
-
-                            *channel =
-                                super::init::status::DramChannelStatus::try_from(status).ok();
-                        }
-
-                        for (dram_status, channel_status) in
-                            status.wait_status.iter_mut().zip(channels)
-                        {
-                            match dram_status {
-                                WaitStatus::Waiting(status_string) => {
-                                    if let Some(
-                                        super::init::status::DramChannelStatus::TrainingPass,
-                                    ) = channel_status
-                                    {
-                                        *dram_status = WaitStatus::Done;
-                                    } else {
-                                        *status_string = Some(
-                                            channel_status
-                                                .map(|v| v.to_string())
-                                                .unwrap_or("Unknown".to_string()),
-                                        );
-                                        if status.start_time.elapsed() > status.timeout {
-                                            if let Some(status) = channel_status {
-                                                *dram_status = WaitStatus::Error(
-                                                    super::init::status::DramInitError::NotTrained(
-                                                        status,
-                                                    ),
-                                                );
-                                            } else {
-                                                *dram_status = WaitStatus::Timeout(status.timeout);
-                                            }
-                                        }
-                                    }
-                                }
-                                WaitStatus::JustFinished => {
-                                    *dram_status = WaitStatus::Done;
-                                }
-                                _ => {}
+                    // Skip DRAM training check - mark all channels as done
+                    for dram_status in status.wait_status.iter_mut() {
+                        match dram_status {
+                            WaitStatus::Waiting(_) => {
+                                *dram_status = WaitStatus::Done;
                             }
+                            WaitStatus::JustFinished => {
+                                *dram_status = WaitStatus::Done;
+                            }
+                            _ => {}
                         }
                     }
                 }

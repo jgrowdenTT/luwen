@@ -798,12 +798,12 @@ impl PciChip {
         }
     }
 
-    #[pyo3(signature = (*, aiclk, mrisc, tensix, l2cpu))]
-    pub fn set_power(&self, aiclk: bool, mrisc: bool, tensix: bool, l2cpu: bool) -> PyResult<()> {
+    #[pyo3(signature = (*, aiclk, mrisc, tensix, l2cpu, pcie_link_speed))]
+    pub fn set_power(&self, aiclk: bool, mrisc: bool, tensix: bool, l2cpu: bool, pcie_link_speed: bool) -> PyResult<()> {
         if let Some(bh) = self.as_bh() {
-            bh.set_power(aiclk, mrisc, tensix, l2cpu)
+            bh.set_power(aiclk, mrisc, tensix, l2cpu, pcie_link_speed)
         } else if let Some(wh) = self.as_wh() {
-            wh.set_power(aiclk, mrisc, tensix, l2cpu)
+            wh.set_power(aiclk, mrisc, tensix, l2cpu, pcie_link_speed)
         } else {
             Err(PyException::new_err("unknown chip type"))
         }
@@ -848,7 +848,7 @@ impl PciInterface<'_> {
             .map_err(|v| PyException::new_err(v.to_string()))
     }
 
-    pub fn set_power(&self, aiclk: bool, mrisc: bool, tensix: bool, l2cpu: bool) -> PyResult<()> {
+    pub fn set_power(&self, aiclk: bool, mrisc: bool, tensix: bool, l2cpu: bool, pcie_link_speed: bool) -> PyResult<()> {
         self.pci_interface
             .borrow()
             .device
@@ -857,6 +857,7 @@ impl PciInterface<'_> {
                 mrisc,
                 tensix,
                 l2cpu,
+                pcie_link_speed,
             })
             .map_err(|v| PyException::new_err(v.to_string()))
     }
@@ -1209,12 +1210,12 @@ impl PciWormhole {
         }
     }
 
-    #[pyo3(signature = (*, aiclk, mrisc, tensix, l2cpu))]
-    pub fn set_power(&self, aiclk: bool, mrisc: bool, tensix: bool, l2cpu: bool) -> PyResult<()> {
+    #[pyo3(signature = (*, aiclk, mrisc, tensix, l2cpu, pcie_link_speed))]
+    pub fn set_power(&self, aiclk: bool, mrisc: bool, tensix: bool, l2cpu: bool, pcie_link_speed: bool) -> PyResult<()> {
         let value = PciInterface::from_wh(self);
 
         if let Some(value) = value {
-            value.set_power(aiclk, mrisc, tensix, l2cpu)
+            value.set_power(aiclk, mrisc, tensix, l2cpu, pcie_link_speed)
         } else {
             Err(PyException::new_err(
                 "Could not get PCI interface for this chip.",
@@ -1510,12 +1511,12 @@ impl PciBlackhole {
         }
     }
 
-    #[pyo3(signature = (*, aiclk, mrisc, tensix, l2cpu))]
-    pub fn set_power(&self, aiclk: bool, mrisc: bool, tensix: bool, l2cpu: bool) -> PyResult<()> {
+    #[pyo3(signature = (*, aiclk, mrisc, tensix, l2cpu, pcie_link_speed))]
+    pub fn set_power(&self, aiclk: bool, mrisc: bool, tensix: bool, l2cpu: bool, pcie_link_speed: bool) -> PyResult<()> {
         let value = PciInterface::from_bh(self);
 
         if let Some(value) = value {
-            value.set_power(aiclk, mrisc, tensix, l2cpu)
+            value.set_power(aiclk, mrisc, tensix, l2cpu, pcie_link_speed)
         } else {
             Err(PyException::new_err(
                 "Could not get PCI interface for this chip.",
